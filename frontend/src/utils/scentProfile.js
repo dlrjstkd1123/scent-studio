@@ -71,6 +71,10 @@ export const buildProfile = (perfume, dict) => {
   const weights = new Map() // 계열 → 가중치 합
   const noteCounts = new Map() // 계열 → 노트 수 (표시용)
   const accordCounts = new Map() // 계열 → 어코드 수 (표시용)
+  const accordNames = new Map() // 계열 → 어코드 이름들 (표시용)
+  // 계열 → 향료 이름들, 계열 안에서 탑→베이스 순 · 중복 없음 (표시용)
+  const noteNames = new Map()
+  const unmappedAccords = [] // 계열이 정해지지 않은 어코드
   // 같은 향료 비교용 키: 사전에 있으면 정식 영문명(별칭도 같은 키), 없으면 노트 이름 그대로
   const noteKeys = new Set()
   let unclassified = 0
@@ -87,6 +91,9 @@ export const buildProfile = (perfume, dict) => {
       noteKeys.add(key(ingredient?.ingredientNameEn || nameEn))
       if (family) {
         add(family.familyCode, weight, noteCounts)
+        const names = noteNames.get(family.familyCode) || new Set()
+        const label = ingredient.ingredientNameKo || ingredient.ingredientNameEn
+        noteNames.set(family.familyCode, names.add(label))
       } else {
         unclassified += 1
       }
@@ -102,7 +109,12 @@ export const buildProfile = (perfume, dict) => {
   accords.forEach(({ name, level }) => {
     const family = dict.familyByCode.get(dict.accordByName?.get(key(name)))
     const weight = ACCORD_WEIGHTS[level] || ACCORD_WEIGHTS.Moderate
-    if (family) add(family.familyCode, weight, accordCounts)
+    if (family) {
+      add(family.familyCode, weight, accordCounts)
+      accordNames.set(family.familyCode, [...(accordNames.get(family.familyCode) || []), name])
+    } else {
+      unmappedAccords.push(name)
+    }
   })
 
   const total = [...weights.values()].reduce((a, b) => a + b, 0)
@@ -111,7 +123,9 @@ export const buildProfile = (perfume, dict) => {
       family: dict.familyByCode.get(code),
       weight,
       noteCount: noteCounts.get(code) || 0,
-      accordCount: accordCounts.get(code) || 0
+      accordCount: accordCounts.get(code) || 0,
+      accordNames: accordNames.get(code) || [],
+      noteNames: [...(noteNames.get(code) || [])]
     }))
     .sort((a, b) => b.weight - a.weight || a.family.sortOrder - b.family.sortOrder)
   const percents = total ? toPercents(sorted.map((f) => f.weight), total) : []
@@ -140,19 +154,31 @@ export const buildProfile = (perfume, dict) => {
     })
   }
 
+  // 계열별 막대: 도넛과 달리 "기타"도 계열마다 한 줄 (다른 계열의 향료 · 어코드가 섞여 보이지 않게)
+  const familyRows = families.map((f, i) => ({
+    inOther: i >= shown, // 도넛에서 "기타"로 합친 계열 → 막대에서는 "기타" 묶음
+    code: f.family.familyCode,
+    label: f.family.familyNameKo || f.family.familyNameEn,
+    pct: f.pct,
+    noteNames: f.noteNames,
+    accordNames: f.accordNames
+  }))
+
   return {
     notesByType,
     families,
+    familyRows,
     segments,
     familyCodes: new Set(families.map((f) => f.family.familyCode)),
     noteKeys,
     unclassified,
+    unmappedAccords,
     mainColor: families[0]?.family.hexColorCode || OTHER_COLOR,
     mood: buildMood(families)
   }
 }
 
-const buildMood = (families) => {
+export const buildMood = (families) => {
   const top = families.map((f) => f.family.familyCode).filter((code) => MOOD_BY_FAMILY[code])
   if (!top.length) return { headline: '', words: [] }
   const first = MOOD_BY_FAMILY[top[0]]

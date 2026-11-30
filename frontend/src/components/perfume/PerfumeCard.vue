@@ -13,7 +13,9 @@ const props = defineProps({
   badge: { type: String, default: '' },
   /** 배지 아래 겹치는 항목 칩 */
   chips: { type: Array, default: () => [] },
-  active: { type: Boolean, default: false }
+  active: { type: Boolean, default: false },
+  /** 사진 왼쪽 · 글 오른쪽 */
+  horizontal: { type: Boolean, default: false }
 })
 
 defineEmits(['select'])
@@ -27,7 +29,7 @@ const tags = computed(() =>
 <template>
   <article
     class="card"
-    :class="{ active }"
+    :class="{ active, horizontal }"
     role="button"
     tabindex="0"
     :aria-label="`${perfume.displayBrand} ${perfume.displayName} 분석 보기`"
@@ -87,7 +89,10 @@ const tags = computed(() =>
   aspect-ratio: 1 / 0.92;
 }
 
+/* 칸 크기를 먼저 정하고 사진을 맞춘다 (긴 사진이 칸을 늘리면 카드마다 높이가 달라진다) */
 .thumb :deep(.bottle) {
+  position: absolute;
+  inset: 0;
   background: linear-gradient(180deg, #f9f5f0, #f1e9de);
 }
 
@@ -159,7 +164,34 @@ const tags = computed(() =>
 }
 
 .rating span[aria-hidden] {
-  color: #d9a441;
+  color: #a8743c;
+}
+
+.card.horizontal {
+  flex-direction: row;
+}
+
+.horizontal .thumb {
+  flex: none;
+  width: 42%;
+  min-height: 196px;
+  aspect-ratio: auto;
+}
+
+.horizontal .thumb :deep(img) {
+  padding: 8px;
+}
+
+.horizontal .body {
+  min-width: 0;
+}
+
+/* 좁은 카드에서 배지는 사진 폭 안에서 줄인다 */
+.horizontal .badge {
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  font-size: 11px;
 }
 
 @media (max-width: 767px) {

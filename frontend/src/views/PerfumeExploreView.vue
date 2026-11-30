@@ -3,11 +3,10 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import AppIcon from '@/components/common/AppIcon.vue'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 import AccordBars from '@/components/perfume/AccordBars.vue'
-import BottleIllust from '@/components/perfume/BottleIllust.vue'
 import FamilyComposition from '@/components/perfume/FamilyComposition.vue'
-import NotePyramid from '@/components/perfume/NotePyramid.vue'
+import NoteStructure from '@/components/perfume/NoteStructure.vue'
 import PerfumeCard from '@/components/perfume/PerfumeCard.vue'
-import PerfumeName from '@/components/perfume/PerfumeName.vue'
+import PerfumeHero from '@/components/perfume/PerfumeHero.vue'
 import PerfumeSearchBox from '@/components/perfume/PerfumeSearchBox.vue'
 import { getFragranceList, getSimilarFragranceList } from '@/api/perfume'
 import { useNoteDictionaryStore } from '@/stores/noteDictionary'
@@ -29,7 +28,7 @@ const dict = useNoteDictionaryStore()
 const toast = useToastStore()
 
 const selected = ref(null)
-const analysisRef = ref(null)
+const structureRef = ref(null)
 const searchRef = ref(null)
 
 const selFamilies = ref([])
@@ -196,7 +195,11 @@ const select = async (perfume) => {
   selected.value = perfume
   loadSimilar(perfume)
   await nextTick()
-  analysisRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+const showDetail = () => {
+  structureRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 const clearSelected = () => {
@@ -216,8 +219,70 @@ onMounted(() => {
   <div class="explore">
     <SiteHeader />
 
+    <!-- 검색한 향수 분석 -->
+    <template v-if="selected">
+      <PerfumeHero
+        :perfume="selected"
+        :profile="selectedProfile"
+        @back="clearSelected"
+        @detail="showDetail"
+      />
+
+      <section ref="structureRef" class="band structure-band" aria-labelledby="structure-title">
+        <div class="wrap structure-grid">
+          <header>
+            <p class="kicker">SCENT STRUCTURE</p>
+            <h2 id="structure-title" class="script-title">The scent,<br />unfolded.</h2>
+          </header>
+          <NoteStructure :notes-by-type="selectedProfile.notesByType" />
+        </div>
+      </section>
+
+      <div class="band ratio-band">
+        <div class="wrap ratio-grid">
+          <section :class="{ 'has-chart': selectedProfile.segments.length }">
+            <h2 class="panel-title">향 계열 비중 (추정)</h2>
+            <FamilyComposition
+              :segments="selectedProfile.segments"
+              :unclassified="selectedProfile.unclassified"
+            />
+          </section>
+          <section>
+            <h2 class="panel-title">메인 어코드</h2>
+            <AccordBars
+              :families="selectedProfile.familyRows"
+              :unmapped="selectedProfile.unmappedAccords"
+              :ready="dict.loaded"
+              :failed="Boolean(dict.error)"
+            />
+          </section>
+        </div>
+      </div>
+
+      <section class="wrap similar" aria-labelledby="similar-title">
+        <div class="similar-head">
+          <h2 id="similar-title" class="script-title small">Similar scents</h2>
+          <p>같은 향료가 많은 향수</p>
+        </div>
+        <p v-if="similarLoading" class="empty" role="status">비슷한 향수를 찾고 있어요…</p>
+        <p v-else-if="similarFailed" class="empty">비슷한 향수를 불러오지 못했어요.</p>
+        <ul v-else-if="similar.length" class="grid">
+          <li v-for="r in similar" :key="r.perfume.id">
+            <PerfumeCard
+              :perfume="r.perfume"
+              :profile="r.profile"
+              :badge="r.sharedNotes.length ? `같은 향료 ${r.sharedNotes.length}개` : ''"
+              :chips="r.sharedNotes.map(noteLabel)"
+              @select="select"
+            />
+          </li>
+        </ul>
+        <p v-else class="empty">비슷한 향수를 찾지 못했어요.</p>
+      </section>
+    </template>
+
     <!-- 검색 -->
-    <section class="hero">
+    <section v-else class="hero">
       <div class="hero-bg" aria-hidden="true" />
       <div class="hero-inner">
         <h1 class="hero-title">당신의 일상에,<br />특별한 향을 더하세요.</h1>
@@ -251,91 +316,11 @@ onMounted(() => {
     <main class="container">
       <p v-if="dict.error" class="notice" role="status">{{ dict.error }}</p>
 
-      <!-- 검색한 향수 분석 -->
-      <template v-if="selected">
-        <section ref="analysisRef" class="analysis" aria-labelledby="analysis-title">
-          <header class="intro">
-            <div class="analysis-bottle">
-              <BottleIllust
-                :color="selectedProfile.mainColor"
-                :label="selected.brand"
-                :image="selected.image"
-              />
-            </div>
-            <div class="analysis-info">
-              <p class="eyebrow">향수 분석</p>
-              <h2 id="analysis-title" class="analysis-name">
-                <PerfumeName :perfume="selected" stacked />
-              </h2>
-              <ul class="analysis-meta">
-                <li>{{ selected.displayBrand }}</li>
-                <li v-if="selected.year">{{ selected.year }}</li>
-                <li v-if="selected.concentration">{{ selected.concentration }}</li>
-                <li v-if="selected.rating">
-                  <span class="star" aria-hidden="true">★</span>
-                  <span class="sr-only">평점</span>
-                  <b>{{ selected.rating }}</b>
-                </li>
-              </ul>
-              <div v-if="selectedProfile.mood.headline" class="mood">
-                <p class="mood-headline">{{ selectedProfile.mood.headline }}</p>
-                <ul class="mood-words">
-                  <li v-for="w in selectedProfile.mood.words" :key="w">#{{ w }}</li>
-                </ul>
-              </div>
-            </div>
-            <button type="button" class="close-btn" aria-label="분석 닫기" @click="clearSelected">
-              <AppIcon name="close" :size="22" />
-            </button>
-          </header>
-
-          <div class="analysis-grid">
-            <section>
-              <h3 class="panel-title">노트 피라미드</h3>
-              <NotePyramid :notes-by-type="selectedProfile.notesByType" />
-            </section>
-            <section>
-              <h3 class="panel-title">계열 비중(추정)</h3>
-              <FamilyComposition
-                :segments="selectedProfile.segments"
-                :unclassified="selectedProfile.unclassified"
-              />
-            </section>
-            <section>
-              <h3 class="panel-title">메인 어코드</h3>
-              <AccordBars :accords="selected.accords || []" />
-            </section>
-          </div>
-        </section>
-
-        <section class="section" aria-labelledby="similar-title">
-          <div class="section-head">
-            <h2 id="similar-title">
-              <b>{{ selected.displayName }}</b> 기준, 같은 향료가 많은 향수
-            </h2>
-          </div>
-          <p v-if="similarLoading" class="empty" role="status">비슷한 향수를 찾고 있어요…</p>
-          <p v-else-if="similarFailed" class="empty">비슷한 향수를 불러오지 못했어요.</p>
-          <ul v-else-if="similar.length" class="grid">
-            <li v-for="r in similar" :key="r.perfume.id">
-              <PerfumeCard
-                :perfume="r.perfume"
-                :profile="r.profile"
-                :badge="r.sharedNotes.length ? `같은 향료 ${r.sharedNotes.length}개` : ''"
-                :chips="r.sharedNotes.map(noteLabel)"
-                @select="select"
-              />
-            </li>
-          </ul>
-          <p v-else class="empty">비슷한 향수를 찾지 못했어요.</p>
-        </section>
-      </template>
-
       <!-- 필터 -->
       <section class="filters" aria-label="향수 필터">
         <div class="filter-row">
           <span class="filter-label">
-            <AppIcon name="menu" :size="16" />
+            <AppIcon name="menu" :size="18" />
             노트 계열
           </span>
           <div class="chips">
@@ -396,7 +381,7 @@ onMounted(() => {
           계열 · 계절 · 상황을 고르면 <b>{{ selected.displayName }}</b>와 비슷한 향수
           {{ similarPool.length }}개를 많이 겹치는 순으로 보여드려요.
         </p>
-        <ul v-else-if="filtered.length" class="grid">
+        <ul v-else-if="filtered.length" class="grid wide">
           <li v-for="r in filtered" :key="r.perfume.id">
             <PerfumeCard
               :perfume="r.perfume"
@@ -404,6 +389,7 @@ onMounted(() => {
               :badge="`${r.matched}/${r.total} 일치`"
               :chips="r.matchedFamilies.map(familyName)"
               :active="selected?.id === r.perfume.id"
+              horizontal
               @select="select"
             />
           </li>
@@ -417,25 +403,34 @@ onMounted(() => {
 <style scoped>
 .explore {
   min-height: 100vh;
-  background: var(--c-page, #faf7f3);
+  background: #f6f0e9;
 }
 
-.container {
+.container,
+.band,
+.similar {
   /* 시안 색: 이 화면의 본문에만 적용한다 */
   --c-cream: var(--c-page);
   --c-brown-800: var(--c-primary);
   --c-brown-700: var(--c-primary);
   --c-brown-600: #6b4a35;
   --c-brown-500: #7e5a42;
+}
+
+.container,
+.wrap {
   width: min(var(--container), 100% - 48px);
   margin-inline: auto;
+}
+
+.container {
   padding-bottom: 80px;
 }
 
 /* ------------------------------------------------------------------ 검색 히어로 */
 .hero {
   position: relative;
-  padding: calc(76px + 56px) 24px 48px;
+  padding: calc(76px + 40px) 24px 36px;
   text-align: center;
   color: #fbf4ea;
 }
@@ -444,8 +439,9 @@ onMounted(() => {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(28, 18, 11, 0.55), rgba(28, 18, 11, 0.5)),
-    url('../assets/images/home/hero-atelier.webp') 74% 40% / cover;
+    radial-gradient(ellipse 46% 100% at 50% 50%, rgba(36, 22, 13, 0.62), transparent 100%),
+    linear-gradient(180deg, rgba(28, 18, 11, 0.38), rgba(28, 18, 11, 0.3)),
+    url('../assets/images/home/hero-atelier.webp') 72% 100% / cover;
 }
 
 .hero-inner {
@@ -453,36 +449,40 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-width: 680px;
+  max-width: 690px;
   margin: 0 auto;
 }
 
 .hero-title {
   font-family: var(--f-serif-kr);
   font-weight: 500;
-  font-size: clamp(28px, 2.6vw, 38px);
-  line-height: 1.45;
+  font-size: clamp(28px, 3vw, 44px);
+  line-height: 1.4;
 }
 
 .hero-sub {
   margin-top: 10px;
   font-family: var(--f-serif-en);
-  font-size: 12px;
-  letter-spacing: 0.4em;
+  font-size: 13px;
+  letter-spacing: 0.44em;
   color: var(--c-gold-light);
 }
 
 .hero-search {
   width: 100%;
-  margin-top: 28px;
+  margin-top: 26px;
+}
+
+.hero-search :deep(.search) {
+  background: #f8f0e6;
 }
 
 .popular {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px 14px;
-  margin-top: 16px;
+  gap: 6px 26px;
+  margin-top: 18px;
   font-size: 14px;
 }
 
@@ -508,160 +508,101 @@ onMounted(() => {
 }
 
 /* ------------------------------------------------------------------ 분석 */
-.analysis {
-  margin-top: 32px;
-  scroll-margin-top: 96px;
+.band {
+  padding-block: 28px;
 }
 
-.intro {
-  position: relative;
-  display: flex;
+.structure-band {
+  background: #f6f0e9;
+  /* 모바일 · 태블릿은 헤더가 위에 붙어 있다 */
+  scroll-margin-top: 76px;
+}
+
+.structure-grid {
+  display: grid;
+  grid-template-columns: 300px 1fr;
   gap: 32px;
   align-items: center;
-  padding: 32px;
-  border-radius: 24px;
-  background:
-    radial-gradient(ellipse 50% 90% at 88% 20%, rgba(255, 255, 255, 0.85), transparent 70%),
-    linear-gradient(115deg, #fbf8f4 0%, #f2eae0 55%, #e6d8c6 100%);
 }
 
-.analysis-bottle {
-  flex: none;
-  width: 224px;
-  aspect-ratio: 1 / 1.14;
-  overflow: hidden;
-  border-radius: 18px;
-  box-shadow: 0 14px 32px rgba(75, 52, 40, 0.14);
-}
-
-/* 제품 사진은 잘리지 않게, 흰 배경은 베이지에 섞이게 */
-.analysis-bottle :deep(.bottle) {
-  background: #efe6da;
-}
-
-.analysis-bottle :deep(img) {
-  object-fit: contain;
-  padding: 14px;
-  mix-blend-mode: multiply;
-}
-
-.analysis-info {
-  min-width: 0;
-}
-
-.eyebrow {
-  display: inline-block;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(166, 124, 82, 0.14);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
-  color: var(--c-primary);
-}
-
-.analysis-name {
-  margin-top: 12px;
-  font-size: 40px;
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-.analysis-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  row-gap: 4px;
-  margin-top: 12px;
+.kicker {
+  font-family: var(--f-serif-en);
   font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+}
+
+.script-title {
+  margin-top: 16px;
+  font-family: var(--f-serif-en);
+  font-size: 54px;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.12;
   color: var(--c-text);
 }
 
-.analysis-meta li + li {
-  margin-left: 12px;
-  padding-left: 12px;
-  border-left: 1px solid #d8ccbd;
+.script-title.small {
+  margin-top: 0;
+  font-size: 40px;
 }
 
-.star {
-  color: #d9a441;
+.ratio-band {
+  background: #eee5da;
 }
 
-.mood {
-  margin-top: 22px;
+.ratio-grid {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
 }
 
-.mood-headline {
-  font-family: var(--f-serif-kr);
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--c-primary);
-}
-
-.mood-words {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.mood-words li {
-  padding: 8px 14px;
-  border: 1px solid #ddd0c0;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.55);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
-  color: var(--c-primary);
-}
-
-.close-btn {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--c-surface);
-  color: var(--c-primary);
-  box-shadow: 0 4px 12px rgba(75, 52, 40, 0.12);
-}
-
-.close-btn:hover {
-  background: #f4ede4;
-}
-
-.analysis-grid {
+/* 두 칸 높이는 같게 두고(구분선 유지), 짧은 쪽 내용은 세로 가운데 */
+.ratio-grid > section {
   display: flex;
   flex-direction: column;
-  margin-top: 20px;
-  padding: 8px 32px;
-  border: 1px solid var(--c-line);
-  border-radius: 24px;
-  background: var(--c-surface);
-  box-shadow: 0 10px 30px rgba(75, 52, 40, 0.06);
+  justify-content: center;
+  min-width: 0;
 }
 
-.analysis-grid > section {
-  padding-block: 24px;
+.ratio-grid > section + section {
+  padding-left: 44px;
+  border-left: 1px solid #d5c4b2;
 }
 
-.analysis-grid > section + section {
-  border-top: 1px solid var(--c-line);
+.ratio-grid > section:first-child {
+  padding-right: 44px;
+}
+
+/* 도넛 위의 제목 · 큰 비율 높이만큼 아래를 비워, 묶음이 아니라 도넛이 가운데에 오게 한다 */
+@media (min-width: 1024px) {
+  .ratio-grid > section.has-chart {
+    padding-bottom: 114px;
+  }
 }
 
 .panel-title {
-  margin-bottom: 16px;
-  font-size: 20px;
+  margin-bottom: 14px;
+  font-size: 19px;
   font-weight: 700;
+}
+
+.similar {
+  margin-top: 28px;
+}
+
+.similar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin-bottom: 20px;
+}
+
+.similar-head p {
+  padding-left: 24px;
+  border-left: 1px solid #b9a490;
+  font-size: 16px;
+  font-weight: 500;
 }
 
 /* ------------------------------------------------------------------ 섹션 · 카드 목록 */
@@ -671,16 +612,30 @@ onMounted(() => {
 
 .section-head {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 16px;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 20px;
 }
 
 .section-head h2 {
   word-break: keep-all;
-  font-size: 20px;
-  font-weight: 700;
+  font-family: var(--f-serif-kr);
+  font-size: 24px;
+  font-weight: 600;
   letter-spacing: -0.02em;
+}
+
+/* 제목 오른쪽의 가는 선 */
+.section-head::after {
+  content: '';
+  flex: 1;
+  order: 1;
+  height: 1px;
+  background: #c7b29d;
+}
+
+.section-head .count {
+  order: 2;
 }
 
 .section-head h2 b {
@@ -694,7 +649,7 @@ onMounted(() => {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -713,30 +668,36 @@ onMounted(() => {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 40px;
-  padding: 20px 24px;
-  border-radius: 18px;
-  border: 1px solid var(--c-line);
-  background: var(--c-surface);
+  margin-top: 28px;
+  padding: 4px 28px;
+  border-radius: 14px;
+  border: 1px solid #e0d3c4;
+  background: #f8f2eb;
 }
 
 .filter-row {
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  align-items: center;
+  gap: 24px;
+  padding-block: 14px;
+}
+
+.filter-row + .filter-row {
+  border-top: 1px solid #e3d7c9;
 }
 
 .filter-label {
   display: inline-flex;
   flex: none;
+  align-self: stretch;
   align-items: center;
-  gap: 6px;
-  width: 96px;
-  padding-top: 8px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--c-muted);
+  gap: 10px;
+  width: 150px;
+  border-right: 1px solid #cdb9a4;
+  font-family: var(--f-serif-kr);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--c-text);
 }
 
 .chips {
@@ -744,7 +705,6 @@ onMounted(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding-right: 80px;
 }
 
 .chip {
@@ -753,9 +713,9 @@ onMounted(() => {
   gap: 6px;
   height: 38px;
   padding: 0 16px;
-  border: 1px solid var(--c-line);
+  border: 1px solid #dccbb8;
   border-radius: 999px;
-  background: #fff;
+  background: #faf5ee;
   font-size: 14px;
   white-space: nowrap;
   transition:
@@ -794,8 +754,8 @@ onMounted(() => {
 
 .reset-btn {
   position: absolute;
-  top: 24px;
   right: 24px;
+  bottom: 24px;
   font-size: 14px;
   color: var(--c-muted);
   text-decoration: underline;
@@ -804,19 +764,43 @@ onMounted(() => {
 /* ------------------------------------------------------------------ 반응형 */
 @media (max-width: 1180px) {
   .grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .grid.wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 1023px) {
   .hero {
-    padding-top: 48px;
+    padding-top: 44px;
   }
 
+  .structure-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .ratio-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .ratio-grid > section:first-child {
+    padding-right: 0;
+  }
+
+  .ratio-grid > section + section {
+    padding: 24px 0 0;
+    border-left: 0;
+    border-top: 1px solid #d5c4b2;
+  }
 }
 
 @media (max-width: 767px) {
-  .container {
+  .container,
+  .wrap {
     width: calc(100% - 32px);
   }
 
@@ -829,67 +813,47 @@ onMounted(() => {
   }
 
   .popular {
+    gap: 6px 14px;
     font-size: 13px;
   }
 
-  .analysis {
-    margin-top: 20px;
+  .structure-band {
+    scroll-margin-top: 58px;
   }
 
-  .intro {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 20px;
-    padding: 20px 16px 24px;
-    border-radius: 20px;
+  .script-title {
+    margin-top: 8px;
+    font-size: 40px;
   }
 
-  .analysis-bottle {
-    width: 168px;
-    align-self: center;
+  .script-title.small {
+    font-size: 32px;
   }
 
-  .analysis-name {
-    font-size: 26px;
+  .similar-head {
+    gap: 4px 14px;
   }
 
-  /* 줄이 바뀌면 구분선이 줄 앞에 남아서 간격만 둔다 */
-  .analysis-meta {
-    column-gap: 14px;
-  }
-
-  .analysis-meta li + li {
-    margin-left: 0;
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .analysis-grid {
-    margin-top: 12px;
-    padding: 4px 16px;
-    border-radius: 20px;
+  .similar-head p {
+    padding-left: 14px;
+    font-size: 14px;
   }
 
   .panel-title {
     font-size: 18px;
   }
 
-  .mood-headline {
-    font-size: 19px;
-  }
-
-  .close-btn {
-    top: 12px;
-    right: 12px;
-  }
-
   .grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
 
+  .grid.wide {
+    grid-template-columns: 1fr;
+  }
+
   .section-head h2 {
-    font-size: 17px;
+    font-size: 18px;
   }
 
   /* 필터 칩: 가로 스크롤 */
@@ -902,12 +866,15 @@ onMounted(() => {
 
   .filter-row {
     flex-direction: column;
-    gap: 8px;
+    align-items: stretch;
+    gap: 10px;
+    padding-block: 10px;
   }
 
   .filter-label {
     width: auto;
-    padding-top: 0;
+    border-right: 0;
+    font-size: 15px;
   }
 
   .chips {
@@ -929,8 +896,9 @@ onMounted(() => {
   }
 
   .reset-btn {
-    top: 16px;
+    top: 24px;
     right: 16px;
+    bottom: auto;
   }
 }
 </style>
