@@ -119,6 +119,7 @@ onBeforeUnmount(() => {
   left: 0;
   right: 0;
   z-index: 50;
+  font-family: var(--f-header);
   color: #f5ece0;
   background: linear-gradient(180deg, rgba(22, 14, 8, 0.72), rgba(22, 14, 8, 0.25));
   transition: background-color 0.3s ease;

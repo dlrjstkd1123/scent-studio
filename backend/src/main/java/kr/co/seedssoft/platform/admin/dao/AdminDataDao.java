@@ -9,6 +9,7 @@ import kr.co.seedssoft.platform.admin.dto.UpsertResult;
 import kr.co.seedssoft.platform.admin.vo.AdminImportLog;
 import kr.co.seedssoft.platform.perfume.dto.IngredientAliasList;
 import kr.co.seedssoft.platform.perfume.vo.AccordFamilyMap;
+import kr.co.seedssoft.platform.perfume.vo.FragranceNameTranslation;
 import kr.co.seedssoft.platform.perfume.vo.Ingredient;
 import kr.co.seedssoft.platform.perfume.vo.PerfumeAccord;
 import kr.co.seedssoft.platform.perfume.vo.PerfumeIngredient;
@@ -54,6 +55,8 @@ public interface AdminDataDao {
   UpsertResult upsertAccordFamilyMap(AccordFamilyMap accordFamilyMap);
 
   UpsertResult upsertKeywordTranslation(SearchKeywordTranslation searchKeywordTranslation);
+
+  UpsertResult upsertNameTranslation(FragranceNameTranslation fragranceNameTranslation);
 
   int insertImportLog(AdminImportLog adminImportLog);
 

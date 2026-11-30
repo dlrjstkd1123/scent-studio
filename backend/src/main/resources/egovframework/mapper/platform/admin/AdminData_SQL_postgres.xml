@@ -12,6 +12,7 @@
              , (SELECT count(*) FROM ingredient_alias)                          AS ingredient_alias_count
              , (SELECT count(*) FROM accord_family_map)                         AS accord_family_map_count
              , (SELECT count(*) FROM search_keyword_translation)                AS keyword_translation_count
+             , (SELECT count(*) FROM fragrance_name_translation)                AS name_translation_count
              , (SELECT count(*) FROM ifra_standard)                             AS ifra_standard_count
              , (SELECT count(*) FROM scent_family)                              AS family_count
     </select>
@@ -138,6 +139,18 @@
              , source_type = 'ADMIN'
              , updated_at  = now()
         RETURNING search_keyword_translation_id AS id, (xmax = 0) AS inserted
+    </select>
+
+    <!-- 향수 · 브랜드 한글명: 관리자 값은 AI 값을 덮어쓴다 (source_type = ADMIN) -->
+    <select id="upsertNameTranslation" resultType="kr.co.seedssoft.platform.admin.dto.UpsertResult"
+            flushCache="true" useCache="false">
+        INSERT INTO fragrance_name_translation (name_type, name_en, name_ko, source_type)
+        VALUES (#{nameType}, #{nameEn}, #{nameKo}, 'ADMIN')
+        ON CONFLICT (name_type, lower(name_en)) DO UPDATE
+           SET name_ko     = EXCLUDED.name_ko
+             , source_type = 'ADMIN'
+             , updated_at  = now()
+        RETURNING fragrance_name_translation_id AS id, (xmax = 0) AS inserted
     </select>
 
     <!-- ===================================================== 업로드 이력 -->

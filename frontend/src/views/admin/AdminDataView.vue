@@ -11,6 +11,7 @@ import {
   uploadAliasCsv,
   uploadIngredientCsv,
   uploadKeywordCsv,
+  uploadNameCsv,
   uploadPerfumeCsv
 } from '@/api/admin'
 import { clearAdminKey, getAdminKey, setAdminKey } from '@/utils/adminKey'
@@ -20,7 +21,8 @@ const IMPORT_TYPE_LABEL = {
   PERFUME_CSV: '향수 CSV',
   ALIAS_CSV: '향료 별칭 CSV',
   ACCORD_CSV: '어코드 매핑 CSV',
-  KEYWORD_CSV: '한글 검색어 CSV'
+  KEYWORD_CSV: '한글 검색어 CSV',
+  NAME_CSV: '한글명 CSV'
 }
 
 const SUMMARY_ITEMS = [
@@ -30,6 +32,7 @@ const SUMMARY_ITEMS = [
   { key: 'ingredientAliasCount', label: '향료 별칭' },
   { key: 'accordFamilyMapCount', label: '어코드 매핑' },
   { key: 'keywordTranslationCount', label: '한글 검색어' },
+  { key: 'nameTranslationCount', label: '향수 · 브랜드 한글명' },
   { key: 'perfumeNoteCount', label: '향수-노트 연결' },
   { key: 'ifraStandardCount', label: 'IFRA 규제 물질' }
 ]
@@ -45,6 +48,8 @@ const UPLOAD_GUIDE = {
     + '계열 · 한글명을 씁니다. 가리키는 향료가 먼저 등록되어 있어야 합니다.',
   keyword: '한글 검색어 → Fragella 로 보낼 영문 검색어 (예: 디올 소바쥬 → Dior Sauvage). '
     + '처음 보는 한글은 AI(Gemini)가 바꿔서 저장하고, 여기서 올린 값은 AI 값보다 우선합니다.',
+  name: '향수 · 브랜드 영문명 → 화면에 보여줄 한글명 (구분: BRAND / FRAGRANCE). '
+    + '처음 보는 이름은 AI(Gemini)가 만들어 저장하고, 여기서 올린 값은 AI 값보다 우선합니다.',
   accord: 'Fragella 메인 어코드(소문자, 예: fresh spicy) → 향 계열 코드. '
     + '계열 비중(추정) 그래프와 분위기 계산에 쓰입니다. 같은 어코드가 있으면 계열을 바꿉니다.'
 }
@@ -326,8 +331,15 @@ onMounted(() => {
           :uploader="uploadKeywordCsv"
           @done="loadAll"
         />
+        <UploadPanel
+          title="⑥ 향수 · 브랜드 한글명 CSV"
+          :description="UPLOAD_GUIDE.name"
+          template-url="/templates/name_template.csv"
+          :uploader="uploadNameCsv"
+          @done="loadAll"
+        />
         <section class="panel-placeholder">
-          <h3>⑥ IFRA 규제 엑셀</h3>
+          <h3>⑦ IFRA 규제 엑셀</h3>
           <p>
             IFRA 공식 사이트(ifrafragrance.org)의 <b>IFRA Standards overview</b> 엑셀을 받아
             프로젝트에 넣어주시면, 실제 컬럼 구조에 맞춰 업로드 기능을 연결합니다.
