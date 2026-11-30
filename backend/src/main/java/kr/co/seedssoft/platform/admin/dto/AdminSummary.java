@@ -23,6 +23,7 @@ public class AdminSummary {
 	private Integer ingredientAliasCount; // 향료 별칭 수
 	private Integer accordFamilyMapCount; // 어코드→계열 매핑 수
 	private Integer keywordTranslationCount; // 한글 검색어 변환 수
+	private Integer nameTranslationCount; // 향수 · 브랜드 한글명 수
 	private Integer ifraStandardCount; // IFRA 규제 물질 수
 	private Integer familyCount; // 향 계열 수
 }

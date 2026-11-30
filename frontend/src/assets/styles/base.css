@@ -8,6 +8,7 @@
   --c-brown-500: #8b5a35;
   --c-gold: #c9a46a;
   --c-gold-light: #e6d3b8;
+  --c-cell-empty: #ded2c4;
   --c-cream: #f8f4ef;
   --c-beige: #f1e9de;
   --c-ivory: #fffdfa;
@@ -16,8 +17,18 @@
   --c-tag-bg: #f4ede4;
   --c-tag-text: #8a6f55;
 
+  /* 향수 탐색 디자인 시안 (DESIGN SPEC) */
+  --c-primary: #4b3428;
+  --c-secondary: #a67c52;
+  --c-accent: #e6c9a3;
+  --c-page: #faf7f3;
+  --c-surface: #ffffff;
+  --c-line: #e9e3db;
+
   /* 폰트 */
-  --f-sans: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+  --f-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+    'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --f-header: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
   --f-serif-kr: 'Noto Serif KR', 'Nanum Myeongjo', serif;
   --f-serif-en: 'Cormorant Garamond', 'Times New Roman', serif;
 

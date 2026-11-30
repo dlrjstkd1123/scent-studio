@@ -4,6 +4,7 @@ import java.util.List;
 
 import kr.co.seedssoft.platform.perfume.dto.IngredientAliasList;
 import kr.co.seedssoft.platform.perfume.vo.AccordFamilyMap;
+import kr.co.seedssoft.platform.perfume.vo.FragranceNameTranslation;
 import kr.co.seedssoft.platform.perfume.vo.Ingredient;
 import kr.co.seedssoft.platform.perfume.vo.ScentFamily;
 import kr.co.seedssoft.platform.perfume.vo.SearchKeywordTranslation;
@@ -31,4 +32,8 @@ public interface PerfumeDao {
   int insertKeywordTranslation(SearchKeywordTranslation searchKeywordTranslation);
 
   int updateKeywordTranslationHit(String keywordKo);
+
+  List<FragranceNameTranslation> selectNameTranslationList(List<FragranceNameTranslation> nameList);
+
+  int insertNameTranslation(FragranceNameTranslation fragranceNameTranslation);
 }
