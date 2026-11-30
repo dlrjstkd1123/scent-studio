@@ -58,4 +58,25 @@
          WHERE keyword_ko = #{keywordKo}
     </update>
 
+    <!-- ===================================================== 향수 · 브랜드 영문명 → 한글명 -->
+    <select id="selectNameTranslationList"
+            resultType="kr.co.seedssoft.platform.perfume.vo.FragranceNameTranslation">
+        SELECT name_type
+             , name_en
+             , name_ko
+             , source_type
+          FROM fragrance_name_translation
+         WHERE (name_type, lower(name_en)) IN
+        <foreach collection="list" item="item" open="(" separator="," close=")">
+            (#{item.nameType}, lower(#{item.nameEn}))
+        </foreach>
+    </select>
+
+    <!-- AI 변환 결과 저장. 이미 있으면(관리자 값 포함) 덮어쓰지 않는다 -->
+    <insert id="insertNameTranslation">
+        INSERT INTO fragrance_name_translation (name_type, name_en, name_ko, source_type)
+        VALUES (#{nameType}, #{nameEn}, #{nameKo}, #{sourceType})
+        ON CONFLICT (name_type, lower(name_en)) DO NOTHING
+    </insert>
+
 </mapper>

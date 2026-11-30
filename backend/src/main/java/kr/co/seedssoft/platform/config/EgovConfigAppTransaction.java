@@ -25,6 +25,7 @@ import org.springframework.transaction.interceptor.TransactionInterceptor;
  *                service.impl 패키지의 *Impl 클래스 메서드 전체에 트랜잭션을 건다.
  *                메서드에서 Exception 이 나면 롤백한다. (@Transactional 을 따로 붙이지 않아도 됨)
  *                단, 외부 API 만 호출하는 Fragella*Impl · Gemini*Impl 은 제외한다 (응답을 기다리는 동안 DB 연결을 붙잡지 않도록).
+ *                FragranceNameServiceImpl 도 같은 이유로 제외한다 (DB 처리는 PerfumeService 가 트랜잭션으로 한다).
  * @author : 이건상
  * @since : 2026. 09. 27.
  */
@@ -61,6 +62,7 @@ public class EgovConfigAppTransaction {
             "execution(* kr.co.seedssoft.platform..impl.*Impl.*(..))"
                 + " && !within(kr.co.seedssoft.platform..impl.Fragella*Impl)"
                 + " && !within(kr.co.seedssoft.platform..impl.Gemini*Impl)"
+                + " && !within(kr.co.seedssoft.platform..impl.FragranceNameServiceImpl)"
         );
         return new DefaultPointcutAdvisor(pointcut, txAdvice);
     }

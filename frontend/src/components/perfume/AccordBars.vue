@@ -1,5 +1,7 @@
 <script setup>
-import { ACCORD_LEVELS } from '@/utils/fragella'
+import { ACCORD_LABELS, ACCORD_LEVELS } from '@/utils/fragella'
+
+const koreanOf = (name) => ACCORD_LABELS[name.toLowerCase()]
 
 /**
  * 메인 어코드 강도. Fragella 는 %가 아니라 단어(Dominant/Prominent/Moderate/Subtle)로 주므로 4단계 막대로 표시.
@@ -13,7 +15,13 @@ defineProps({
 <template>
   <ul v-if="accords.length" class="accords">
     <li v-for="a in accords" :key="a.name" class="accord">
-      <span class="accord-name">{{ a.name }}</span>
+      <span class="accord-name">
+        <template v-if="koreanOf(a.name)">
+          {{ koreanOf(a.name) }}
+          <span class="accord-en">({{ a.name }})</span>
+        </template>
+        <span v-else class="capital">{{ a.name }}</span>
+      </span>
       <span class="steps" aria-hidden="true">
         <span
           v-for="i in 4"
@@ -29,30 +37,42 @@ defineProps({
 </template>
 
 <style scoped>
+/* 두 칸: 강한 순서를 왼쪽 위 → 아래, 이어서 오른쪽으로 읽는다 */
 .accords {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  columns: 2;
+  column-gap: 57px;
+  column-rule: 1px solid var(--c-line, #e9e3db);
 }
 
 .accord {
   display: grid;
-  grid-template-columns: 110px 1fr 64px;
+  grid-template-columns: 180px 1fr 64px;
   align-items: center;
   gap: 10px;
+  padding-block: 5px;
+  break-inside: avoid;
   font-size: 14px;
 }
 
 .accord-name {
-  text-transform: capitalize;
   color: var(--c-text);
+}
+
+.accord-en {
+  font-size: 0.85em;
+  text-transform: capitalize;
+  color: var(--c-muted);
+}
+
+.capital {
+  text-transform: capitalize;
 }
 
 .steps {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 2px;
-  height: 10px;
+  height: 8px;
 }
 
 .step {
@@ -80,5 +100,15 @@ defineProps({
 .empty {
   font-size: 13px;
   color: var(--c-muted);
+}
+
+@media (max-width: 767px) {
+  .accords {
+    columns: 1;
+  }
+
+  .accord {
+    grid-template-columns: 156px 1fr 56px;
+  }
 }
 </style>

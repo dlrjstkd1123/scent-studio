@@ -1,7 +1,11 @@
 <script setup>
+import { computed } from 'vue'
 import BottleIllust from './BottleIllust.vue'
+import PerfumeName from './PerfumeName.vue'
 
-defineProps({
+const MAX_CHIPS = 3
+
+const props = defineProps({
   perfume: { type: Object, required: true },
   /** buildProfile() 결과 */
   profile: { type: Object, required: true },
@@ -13,6 +17,11 @@ defineProps({
 })
 
 defineEmits(['select'])
+
+/** 겹치는 항목이 없으면 향 계열 이름을 칩으로 보여준다 */
+const tags = computed(() =>
+  props.chips.length ? props.chips : props.profile.families.map((f) => f.family.familyNameKo)
+)
 </script>
 
 <template>
@@ -21,7 +30,7 @@ defineEmits(['select'])
     :class="{ active }"
     role="button"
     tabindex="0"
-    :aria-label="`${perfume.brand} ${perfume.name} 분석 보기`"
+    :aria-label="`${perfume.displayBrand} ${perfume.displayName} 분석 보기`"
     :aria-pressed="active"
     @click="$emit('select', perfume)"
     @keydown.enter.prevent="$emit('select', perfume)"
@@ -32,21 +41,11 @@ defineEmits(['select'])
       <span v-if="badge" class="badge">{{ badge }}</span>
     </div>
     <div class="body">
-      <p class="brand">{{ perfume.brand }}</p>
-      <h3 class="name">{{ perfume.name }}</h3>
-      <p class="families">
-        <span
-          v-for="f in profile.families.slice(0, 3)"
-          :key="f.family.familyCode"
-          class="family"
-        >
-          <i :style="{ background: f.family.hexColorCode }" aria-hidden="true" />
-          {{ f.family.familyNameKo }}
-        </span>
-      </p>
-      <ul v-if="chips.length" class="chips">
-        <li v-for="c in chips.slice(0, 4)" :key="c">{{ c }}</li>
-        <li v-if="chips.length > 4">+{{ chips.length - 4 }}</li>
+      <p class="brand">{{ perfume.displayBrand }}</p>
+      <h3 class="name"><PerfumeName :perfume="perfume" stacked /></h3>
+      <ul v-if="tags.length" class="chips">
+        <li v-for="c in tags.slice(0, MAX_CHIPS)" :key="c">{{ c }}</li>
+        <li v-if="tags.length > MAX_CHIPS">+{{ tags.length - MAX_CHIPS }}</li>
       </ul>
       <p v-if="perfume.rating" class="rating">
         <span aria-hidden="true">★</span> {{ perfume.rating }}
@@ -62,9 +61,9 @@ defineEmits(['select'])
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border: 1px solid #efe6da;
+  border: 1px solid var(--c-line, #e9e3db);
   border-radius: 16px;
-  background: #fff;
+  background: var(--c-surface, #fff);
   text-align: left;
   cursor: pointer;
   transition:
@@ -85,7 +84,17 @@ defineEmits(['select'])
 
 .thumb {
   position: relative;
-  aspect-ratio: 1 / 0.9;
+  aspect-ratio: 1 / 0.92;
+}
+
+.thumb :deep(.bottle) {
+  background: linear-gradient(180deg, #f9f5f0, #f1e9de);
+}
+
+.thumb :deep(img) {
+  object-fit: contain;
+  padding: 18px;
+  mix-blend-mode: multiply;
 }
 
 .badge {
@@ -102,9 +111,10 @@ defineEmits(['select'])
 
 .body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 4px;
-  padding: 14px 16px 16px;
+  padding: 14px 14px 16px;
 }
 
 .brand {
@@ -113,49 +123,37 @@ defineEmits(['select'])
 }
 
 .name {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
-.families {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  font-size: 13px;
-  color: var(--c-muted);
-}
-
-.family {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.family i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px rgba(58, 36, 22, 0.15);
+.name :deep(.stacked) {
+  font-size: 12px;
 }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .chips li {
-  padding: 3px 9px;
+  padding: 6px 10px;
   border-radius: 999px;
-  background: var(--c-tag-bg);
+  background: #f5f0ea;
   font-size: 12px;
-  color: var(--c-tag-text);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--c-primary, #4b3428);
 }
 
 .rating {
-  margin-top: 6px;
+  margin-top: auto;
+  padding-top: 8px;
   font-size: 13px;
   font-weight: 700;
 }

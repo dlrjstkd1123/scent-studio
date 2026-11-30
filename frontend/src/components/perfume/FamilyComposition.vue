@@ -78,8 +78,7 @@ const sourceText = (s) => {
 <style scoped>
 .bar {
   display: flex;
-  gap: 2px;
-  height: 36px;
+  height: 28px;
 }
 
 .segment {
@@ -88,11 +87,21 @@ const sourceText = (s) => {
   align-items: center;
   justify-content: center;
   min-width: 10px;
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1px rgba(58, 36, 22, 0.12);
   cursor: default;
   outline: none;
   transition: opacity 0.15s ease;
+}
+
+.segment:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.segment:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.segment:only-child {
+  border-radius: 8px;
 }
 
 .segment:focus-visible {
@@ -137,10 +146,10 @@ const sourceText = (s) => {
 }
 
 .legend {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 6px 14px;
-  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 12px;
 }
 
 .legend li {
@@ -149,7 +158,7 @@ const sourceText = (s) => {
   gap: 8px;
   padding: 4px 6px;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .legend li.active {
@@ -165,8 +174,7 @@ const sourceText = (s) => {
 }
 
 .legend-name {
-  flex: 1;
-  color: var(--c-text);
+  color: var(--c-muted);
 }
 
 .legend-pct {

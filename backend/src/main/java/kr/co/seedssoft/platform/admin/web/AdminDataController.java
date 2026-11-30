@@ -59,6 +59,7 @@ public class AdminDataController {
     public static final String POST_IMPORT_ALIASES = BASE + "/import/aliases"; // 향료 별칭 CSV 업로드
     public static final String POST_IMPORT_ACCORDS = BASE + "/import/accords"; // 어코드 → 계열 매핑 CSV 업로드
     public static final String POST_IMPORT_KEYWORDS = BASE + "/import/keywords"; // 한글 검색어 → 영문 CSV 업로드
+    public static final String POST_IMPORT_NAMES = BASE + "/import/names"; // 향수 · 브랜드 한글명 CSV 업로드
   }
 
   /**
@@ -222,6 +223,21 @@ public class AdminDataController {
   }
 
   /**
+   * @Program Name : importNames()
+   * @Describe : 관리자 > 데이터 관리 > 향수 · 브랜드 한글명 CSV 업로드 (같은 영문명이 있으면 한글명 변경, AI 값보다 우선)
+   * @Param1 : file(MultipartFile) 한글명 CSV
+   * @Date : 2026. 11. 27.
+   * @Writer : 이건상
+   * @History : 2026. 11. 27. | 이건상 | 최초작성
+   */
+  @PostMapping(API.POST_IMPORT_NAMES)
+  public ResponseEntity<CommonResponseBody<ImportResult>> importNames(
+    @RequestParam("file") MultipartFile file
+  ) throws Exception {
+    return ResponseEntity.ok(runImport(ImportResult.TYPE_NAME_CSV, file));
+  }
+
+  /**
    * 업로드(한 트랜잭션) 실행 후 결과를 이력에 남긴다.
    * 이력 저장은 별도 트랜잭션이라 업로드가 롤백돼도 실패 이력은 남는다.
    */
@@ -272,6 +288,8 @@ public class AdminDataController {
       return adminDataService.importAccords(fileName, csv);
     case ImportResult.TYPE_KEYWORD_CSV:
       return adminDataService.importKeywords(fileName, csv);
+    case ImportResult.TYPE_NAME_CSV:
+      return adminDataService.importNames(fileName, csv);
     default:
       throw new IllegalArgumentException("알 수 없는 업로드 종류입니다: " + importType);
     }

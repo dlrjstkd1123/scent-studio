@@ -86,6 +86,14 @@ const uploadKeywordCsv = (formData) => {
   return axios.post(`${API_BASE}/admin/import/keywords`, formData, { timeout: 120000 })
 }
 
+/**
+ * [향수 · 브랜드 한글명 CSV 업로드]
+ * 관리자 > 데이터 관리 > 한글명 업로드
+ * */
+const uploadNameCsv = (formData) => {
+  return axios.post(`${API_BASE}/admin/import/names`, formData, { timeout: 120000 })
+}
+
 export {
   checkAdminKey,
   getAdminSummary,
@@ -96,5 +104,6 @@ export {
   uploadPerfumeCsv,
   uploadAliasCsv,
   uploadAccordCsv,
-  uploadKeywordCsv
+  uploadKeywordCsv,
+  uploadNameCsv
 }
