@@ -1,5 +1,8 @@
 package kr.co.seedssoft.platform.perfume.service.impl;
 
+import java.util.Collections;
+import java.util.List;
+
 import javax.annotation.Resource;
 
 import kr.co.seedssoft.platform.cmmn.util.KeywordUtil;
@@ -8,6 +11,7 @@ import kr.co.seedssoft.platform.perfume.dto.KeywordTranslation;
 import kr.co.seedssoft.platform.perfume.dto.NoteDictionary;
 import kr.co.seedssoft.platform.perfume.service.GeminiService;
 import kr.co.seedssoft.platform.perfume.service.PerfumeService;
+import kr.co.seedssoft.platform.perfume.vo.FragranceNameTranslation;
 import kr.co.seedssoft.platform.perfume.vo.SearchKeywordTranslation;
 import org.egovframe.rte.fdl.cmmn.EgovAbstractServiceImpl;
 import org.springframework.stereotype.Service;
@@ -16,6 +20,7 @@ import org.springframework.stereotype.Service;
  * @ClassName : PerfumeServiceImpl.java
  * @Description : 향수 탐색 서비스 구현 (노트 사전: 향 계열 · 향료 · 별칭 · 어코드→계열)
  *                한글 검색어 → 영문 검색어 (저장된 변환 우선, 없으면 Gemini)
+ *                향수 · 브랜드 한글명 조회 · 저장
  * @author : 이건상
  * @since : 2026. 09. 27.
  */
@@ -102,5 +107,40 @@ public class PerfumeServiceImpl extends EgovAbstractServiceImpl implements Perfu
     translation.setSourceType("AI");
     perfumeDao.insertKeywordTranslation(translation);
     return english;
+  }
+
+  /**
+   * @Program Name : selectNameTranslationList()
+   * @Describe : 향수 탐색 > 검색 결과 · 비슷한 향수 > 저장된 한글명 목록
+   * @Param1 : nameList(List<FragranceNameTranslation>) 구분 · 영문명 목록
+   * @Date : 2026. 11. 27.
+   * @Writer : 이건상
+   * @History : 2026. 11. 27. | 이건상 | 최초작성
+   */
+  @Override
+  public List<FragranceNameTranslation> selectNameTranslationList(
+    List<FragranceNameTranslation> nameList
+  ) throws Exception {
+    if (nameList.isEmpty()) {
+      return Collections.emptyList();
+    }
+    return perfumeDao.selectNameTranslationList(nameList);
+  }
+
+  /**
+   * @Program Name : insertNameTranslationList()
+   * @Describe : 향수 탐색 > 검색 결과 · 비슷한 향수 > AI 가 만든 한글명 저장
+   * @Param1 : nameList(List<FragranceNameTranslation>) 저장할 한글명 목록
+   * @Date : 2026. 11. 27.
+   * @Writer : 이건상
+   * @History : 2026. 11. 27. | 이건상 | 최초작성
+   */
+  @Override
+  public void insertNameTranslationList(
+    List<FragranceNameTranslation> nameList
+  ) throws Exception {
+    for (FragranceNameTranslation name : nameList) {
+      perfumeDao.insertNameTranslation(name);
+    }
   }
 }

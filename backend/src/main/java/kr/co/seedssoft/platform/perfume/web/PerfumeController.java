@@ -12,6 +12,7 @@ import kr.co.seedssoft.platform.perfume.dto.FragranceSearchList;
 import kr.co.seedssoft.platform.perfume.dto.NoteDictionary;
 import kr.co.seedssoft.platform.perfume.dto.SimilarFragranceList;
 import kr.co.seedssoft.platform.perfume.service.FragellaService;
+import kr.co.seedssoft.platform.perfume.service.FragranceNameService;
 import kr.co.seedssoft.platform.perfume.service.PerfumeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +28,7 @@ import org.springframework.web.client.RestClientException;
  * @Description : 향수 탐색 (공개 API).
  *                향수 검색 · 비슷한 향수는 Fragella API 를 대신 호출한다 (호출 1번 = Fragella 월 사용량 1회).
  *                한글 검색어는 영문으로 바꿔서 검색한다 (저장된 변환 → 없으면 Gemini).
+ *                결과의 향수명 · 브랜드에는 한글명을 채운다 (저장된 한글명 → 없으면 Gemini).
  * @author : 이건상
  * @since : 2026. 09. 27.
  */
@@ -40,6 +42,9 @@ public class PerfumeController {
 
   @Resource(name = "fragellaService")
   private FragellaService fragellaService;
+
+  @Resource(name = "fragranceNameService")
+  private FragranceNameService fragranceNameService;
 
   public static class API {
     public static final String BASE = "/api/perfume";
@@ -77,6 +82,7 @@ public class PerfumeController {
    * @Writer : 이건상
    * @History : 2026. 10. 11. | 이건상 | 최초작성
    *            2026. 10. 20. | 이건상 | 한글 검색 (Gemini 변환), 응답을 FragranceSearchList 로 변경
+   *            2026. 11. 27. | 이건상 | 향수명 · 브랜드 한글명 추가
    */
   @GetMapping(API.GET_FRAGRANCE_LIST)
   public ResponseEntity<CommonResponseBody<FragranceSearchList>> selectFragranceList(
@@ -112,6 +118,7 @@ public class PerfumeController {
       LOGGER.error("Fragella 검색 실패", e);
       return ResponseEntity.ok(new CommonResponseBody<>(CommonResponseCode.COMMON_150));
     }
+    fragranceNameService.fillKoreanNames(fragranceList);
     searchList.setFragrances(fragranceList);
     CommonResponseCode responseCode = fragranceList.isEmpty()
         ? CommonResponseCode.COMMON_101
@@ -126,6 +133,7 @@ public class PerfumeController {
    * @Date : 2026. 10. 11.
    * @Writer : 이건상
    * @History : 2026. 10. 11. | 이건상 | 최초작성
+   *            2026. 11. 27. | 이건상 | 향수명 · 브랜드 한글명 추가
    */
   @GetMapping(API.GET_SIMILAR_FRAGRANCE_LIST)
   public ResponseEntity<CommonResponseBody<SimilarFragranceList>> selectSimilarFragranceList(
@@ -142,6 +150,7 @@ public class PerfumeController {
       LOGGER.error("Fragella 비슷한 향수 조회 실패", e);
       return ResponseEntity.ok(new CommonResponseBody<>(CommonResponseCode.COMMON_150));
     }
+    fragranceNameService.fillKoreanNames(similarList.getSimilarFragrances());
     CommonResponseCode responseCode = similarList.getSimilarFragrances().isEmpty()
         ? CommonResponseCode.COMMON_101
         : CommonResponseCode.COMMON_100;

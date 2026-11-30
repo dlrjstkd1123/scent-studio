@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import AppIcon from '@/components/common/AppIcon.vue'
+import PerfumeName from './PerfumeName.vue'
 
 /**
  * 검색창. 검색 자체는 부모가 한다: Enter · 검색 버튼을 누르면 search 이벤트로 검색어를 알리고,
@@ -94,7 +95,7 @@ defineExpose({ setKeyword })
       v-model="keyword"
       type="search"
       class="search-input"
-      placeholder="향수 · 브랜드 검색 (한글 · 영문)"
+      placeholder="향수, 브랜드 검색 (한글 · 영문)"
       autocomplete="off"
       role="combobox"
       aria-label="향수 검색"
@@ -126,8 +127,8 @@ defineExpose({ setKeyword })
           @mousedown.prevent="choose(p)"
           @mouseenter="activeIndex = i"
         >
-          <span class="s-name">{{ p.name }}</span>
-          <span class="s-brand">{{ p.brand }}</span>
+          <span class="s-name"><PerfumeName :perfume="p" /></span>
+          <span class="s-brand">{{ p.displayBrand }}</span>
         </li>
         <li v-if="failed" class="no-result">검색하지 못했어요.</li>
         <li v-else-if="!results.length" class="no-result">검색 결과가 없어요.</li>
@@ -212,10 +213,13 @@ defineExpose({ setKeyword })
 }
 
 .s-name {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .s-brand {
+  flex: 0 1 auto;
+  max-width: 45%;
+  text-align: right;
   font-size: 13px;
   color: var(--c-muted);
 }
@@ -253,6 +257,17 @@ defineExpose({ setKeyword })
   .search-submit {
     width: 40px;
     height: 40px;
+  }
+
+  .suggestions li[role='option'] {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .suggestions li[role='option'] .s-brand {
+    max-width: none;
+    text-align: left;
   }
 }
 </style>

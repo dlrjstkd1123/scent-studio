@@ -144,11 +144,16 @@ const STORIES = [
 }
 
 /* ------------------------------------------------------------------ 히어로 */
+.home {
+  min-height: 100vh;
+  background: #f6efe7;
+}
+
 .hero {
   position: relative;
   display: flex;
   align-items: center;
-  height: clamp(540px, 70vh, 660px);
+  height: clamp(500px, 62vh, 580px);
   padding-top: 76px;
   overflow: hidden;
   background: var(--c-brown-950);
@@ -279,20 +284,35 @@ const STORIES = [
 
 /* ------------------------------------------------------------------ 섹션 공통 */
 .section {
-  padding-top: 40px;
+  padding-top: 32px;
 }
 
 .section-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
+  gap: 24px;
+  margin-bottom: 18px;
 }
 
 .section-head h2 {
-  font-size: 21px;
-  font-weight: 700;
+  font-family: var(--f-serif-kr);
+  font-size: 24px;
+  font-weight: 600;
   letter-spacing: -0.02em;
+}
+
+/* 제목과 전체보기 사이의 가는 선 */
+.section-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #c7b29d;
+}
+
+.section-head .more-link {
+  order: 1;
+  font-weight: 600;
+  color: var(--c-text);
 }
 
 .more-link {
@@ -320,9 +340,10 @@ const STORIES = [
   gap: 16px;
   height: 100%;
   padding: 14px;
-  border-radius: 16px;
-  background: var(--c-ivory);
-  box-shadow: 0 8px 26px rgba(91, 58, 34, 0.07);
+  border: 1px solid #e6d9ca;
+  border-radius: 14px;
+  background: #f9f3ec;
+  box-shadow: 0 8px 22px rgba(91, 58, 34, 0.07);
   transition:
     transform 0.25s ease,
     box-shadow 0.25s ease;
@@ -335,9 +356,9 @@ const STORIES = [
 
 .product-thumb {
   flex: none;
-  width: 92px;
-  height: 92px;
-  border-radius: 12px;
+  width: 108px;
+  height: 108px;
+  border-radius: 10px;
   object-fit: cover;
 }
 
@@ -346,7 +367,8 @@ const STORIES = [
 }
 
 .product-name {
-  font-size: 17px;
+  font-family: var(--f-serif-kr);
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -391,20 +413,21 @@ const STORIES = [
   align-items: center;
   gap: 24px;
   height: 100%;
-  padding: 14px;
-  border-radius: 18px;
-  background: var(--c-beige);
+  padding: 12px;
+  border: 1px solid #e3d5c5;
+  border-radius: 16px;
+  background: #f1e7db;
   transition: background-color 0.25s ease;
 }
 
 .story-card:hover {
-  background: #ece1d2;
+  background: #ebdfd0;
 }
 
 .story-thumb {
   flex: none;
-  width: 44%;
-  max-width: 170px;
+  width: 48%;
+  max-width: 210px;
   height: auto;
   aspect-ratio: 330 / 276;
   border-radius: 12px;
@@ -412,6 +435,7 @@ const STORIES = [
 }
 
 .story-title {
+  font-family: var(--f-serif-kr);
   font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -422,6 +446,7 @@ const STORIES = [
   font-size: 15px;
   line-height: 1.6;
   color: var(--c-muted);
+  word-break: keep-all;
 }
 
 .story-link {
@@ -571,6 +596,7 @@ const STORIES = [
     align-items: stretch;
     gap: 10px;
     padding: 0;
+    border: 0;
     background: none;
     box-shadow: none;
   }

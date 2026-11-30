@@ -23,6 +23,7 @@ import kr.co.seedssoft.platform.cmmn.util.CsvUtil;
 import kr.co.seedssoft.platform.cmmn.util.KeywordUtil;
 import kr.co.seedssoft.platform.perfume.dto.IngredientAliasList;
 import kr.co.seedssoft.platform.perfume.vo.AccordFamilyMap;
+import kr.co.seedssoft.platform.perfume.vo.FragranceNameTranslation;
 import kr.co.seedssoft.platform.perfume.vo.Ingredient;
 import kr.co.seedssoft.platform.perfume.vo.PerfumeAccord;
 import kr.co.seedssoft.platform.perfume.vo.PerfumeIngredient;
@@ -489,6 +490,53 @@ public class AdminDataServiceImpl extends EgovAbstractServiceImpl implements Adm
       translation.setKeywordKo(keywordKo);
       translation.setKeywordEn(keywordEn);
       countUpsert(result, adminDataDao.upsertKeywordTranslation(translation));
+    }
+    return result;
+  }
+
+  // ------------------------------------------------------------------ 향수 · 브랜드 한글명 CSV
+
+  /**
+   * @Program Name : importNames()
+   * @Describe : 관리자 > 데이터 관리 > 향수 · 브랜드 한글명 CSV 업로드 (있으면 한글명 변경, AI 값보다 우선)
+   * @Param1 : fileName(String) 파일명
+   * @Param2 : csv(byte[]) CSV 내용
+   * @Date : 2026. 11. 27.
+   * @Writer : 이건상
+   * @History : 2026. 11. 27. | 이건상 | 최초작성
+   */
+  @Override
+  public ImportResult importNames(String fileName, byte[] csv) throws Exception {
+    ImportResult result = new ImportResult(ImportResult.TYPE_NAME_CSV, fileName);
+    List<Map<String, String>> rows = CsvUtil.read(csv, "name_type", "name_en", "name_ko");
+    result.setTotalCount(rows.size());
+
+    for (Map<String, String> row : rows) {
+      String rowNo = row.get("_row");
+      String nameType = row.get("name_type") == null ? "" : row.get("name_type").trim().toUpperCase(Locale.ROOT);
+      String nameEn = row.get("name_en") == null ? "" : row.get("name_en").trim();
+      String nameKo = row.get("name_ko") == null ? "" : row.get("name_ko").trim();
+
+      boolean knownType = FragranceNameTranslation.TYPE_BRAND.equals(nameType)
+          || FragranceNameTranslation.TYPE_FRAGRANCE.equals(nameType);
+      if (!knownType) {
+        result.addError(rowNo, "name_type 은 BRAND/FRAGRANCE 중 하나여야 합니다: " + nameType);
+        continue;
+      }
+      if (nameEn.isEmpty() || nameKo.isEmpty()) {
+        result.addError(rowNo, "name_en, name_ko 는 비울 수 없습니다.");
+        continue;
+      }
+      if (nameEn.length() > 200 || nameKo.length() > 200) {
+        result.addError(rowNo, "name_en, name_ko 는 200자까지입니다.");
+        continue;
+      }
+
+      FragranceNameTranslation translation = new FragranceNameTranslation();
+      translation.setNameType(nameType);
+      translation.setNameEn(nameEn);
+      translation.setNameKo(nameKo);
+      countUpsert(result, adminDataDao.upsertNameTranslation(translation));
     }
     return result;
   }

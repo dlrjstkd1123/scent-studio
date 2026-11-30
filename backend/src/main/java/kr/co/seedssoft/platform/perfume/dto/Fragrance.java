@@ -68,4 +68,8 @@ public class Fragrance {
 	private FragranceNotes notes; // 노트 피라미드
 	@JsonProperty("SimilarityScore")
 	private Double similarityScore; // 유사도 (/fragrances/similar 응답에만 있음)
+	@JsonProperty("NameKo")
+	private String nameKo; // 향수명 한글 (우리가 채움, Fragella 필드 아님)
+	@JsonProperty("BrandKo")
+	private String brandKo; // 브랜드 한글 (우리가 채움, Fragella 필드 아님)
 }

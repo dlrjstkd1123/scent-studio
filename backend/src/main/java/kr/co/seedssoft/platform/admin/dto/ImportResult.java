@@ -33,6 +33,7 @@ public class ImportResult {
 	public static final String TYPE_ALIAS_CSV = "ALIAS_CSV";
 	public static final String TYPE_ACCORD_CSV = "ACCORD_CSV";
 	public static final String TYPE_KEYWORD_CSV = "KEYWORD_CSV";
+	public static final String TYPE_NAME_CSV = "NAME_CSV";
 
 	public ImportResult(String importType, String fileName) {
 		this.importType = importType;

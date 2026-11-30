@@ -40,6 +40,9 @@ public interface AdminDataService {
   /* 한글 검색어 → 영문 CSV 업로드 (관리자 값이 AI 값보다 우선) */
   ImportResult importKeywords(String fileName, byte[] csv) throws Exception;
 
+  /* 향수 · 브랜드 한글명 CSV 업로드 (관리자 값이 AI 값보다 우선) */
+  ImportResult importNames(String fileName, byte[] csv) throws Exception;
+
   /* 업로드 이력 저장 */
   void insertImportLog(ImportResult result) throws Exception;
 
