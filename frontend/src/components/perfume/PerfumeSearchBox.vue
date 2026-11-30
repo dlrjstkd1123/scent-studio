@@ -95,7 +95,7 @@ defineExpose({ setKeyword })
       v-model="keyword"
       type="search"
       class="search-input"
-      placeholder="향수 · 브랜드 검색 (한글 · 영문)"
+      placeholder="향수, 브랜드 검색 (한글 · 영문)"
       autocomplete="off"
       role="combobox"
       aria-label="향수 검색"

@@ -4,14 +4,6 @@
  * 백엔드(/api/perfume/fragrances...)가 Fragella 필드명 그대로 돌려준다.
  */
 
-/** Main Accords Percentage 값(단어) → 4단계 강도 */
-export const ACCORD_LEVELS = {
-  Dominant: { step: 4, label: '매우 강함' },
-  Prominent: { step: 3, label: '강함' },
-  Moderate: { step: 2, label: '보통' },
-  Subtle: { step: 1, label: '은은함' }
-}
-
 /** Main Accords 값(영문 소문자) → 한글 표기. 목록에 없는 어코드는 영문만 보여준다 */
 export const ACCORD_LABELS = {
   aldehydic: '알데하이드', almond: '아몬드', amber: '앰버', animalic: '애니멀릭', anis: '아니스',
@@ -76,10 +68,14 @@ export const fromFragella = (f) => ({
   nameKo: koreanOf(f.NameKo, f.Name),
   displayName: koreanFirst(f.NameKo, f.Name),
   displayBrand: koreanFirst(f.BrandKo, f.Brand),
+  brandKo: koreanOf(f.BrandKo, f.Brand),
+  gender: f.Gender,
   year: f.Year,
   concentration: f.OilType,
   rating: f.rating ? Number(f.rating) : null,
   image: f['Image URL Transparent'] || f['Image URL'] || '',
+  // 배경 없는 사진인지 (화면에서 배경에 섞는 방법이 다르다)
+  hasCutout: Boolean(f['Image URL Transparent']),
   notes: {
     top: noteNames(f.Notes?.Top),
     middle: noteNames(f.Notes?.Middle),

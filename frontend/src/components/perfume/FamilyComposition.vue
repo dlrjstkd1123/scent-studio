@@ -1,74 +1,104 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 /**
- * 계열 비중(추정): 노트 위치 · 어코드 강도로 매긴 점수의 비율 → 100% 가로 막대. 실제 배합량이 아니다.
- * 계열 색은 관리자가 정하는 값이라 색만으로 구분하지 않도록 이름·% 를 항상 함께 표시한다.
+ * 계열 비중(추정): 노트 위치 · 어코드 강도로 매긴 점수의 비율 → 도넛 차트. 실제 배합량이 아니다.
+ * 색은 비중 순서대로 진한 갈색 → 연한 갈색. 색이 비슷하므로 이름 · % 를 항상 함께 표시한다.
  * 비율은 노트 + 메인 어코드로 계산한다 (scentProfile.js).
  */
-defineProps({
-  /** buildProfile().segments */
+const props = defineProps({
+  /** buildProfile().segments (비중 큰 순) */
   segments: { type: Array, required: true },
   unclassified: { type: Number, default: 0 }
 })
 
+const TONES = ['#5a311c', '#85563a', '#b0805c', '#c9a889', '#d8c0a8', '#e5d7c8']
+const RADIUS = 40
+const LENGTH = 2 * Math.PI * RADIUS
+
 const hovered = ref(null)
 
-/** 툴팁: 이 계열에 들어간 노트 · 어코드 수 */
+const slices = computed(() => {
+  let start = 0
+  return props.segments.map((s, i) => {
+    const slice = {
+      ...s,
+      tone: TONES[i % TONES.length],
+      dash: (s.pct / 100) * LENGTH,
+      offset: (-start / 100) * LENGTH
+    }
+    start += s.pct
+    return slice
+  })
+})
+
+/** 가운데 글자: 가리킨 계열, 없으면 비중이 가장 큰 계열 */
+const focused = computed(
+  () => slices.value.find((s) => s.code === hovered.value) || slices.value[0]
+)
+
+/** 설명: 이 계열에 들어간 노트 · 어코드 수 */
 const sourceText = (s) => {
   const parts = []
   if (s.noteCount) parts.push(`노트 ${s.noteCount}개`)
   if (s.accordCount) parts.push(`어코드 ${s.accordCount}개`)
+  if (s.members) parts.push(s.members.join(', '))
   return parts.join(' · ')
 }
 </script>
 
 <template>
   <div class="composition">
-    <div
-      v-if="segments.length"
-      class="bar"
-      role="img"
-      :aria-label="segments.map((s) => `${s.label} ${s.pct}%`).join(', ')"
-    >
-      <div
-        v-for="s in segments"
-        :key="s.code"
-        class="segment"
-        :class="{ dim: hovered && hovered !== s.code }"
-        :style="{ flexGrow: s.pct, background: s.color }"
-        tabindex="0"
-        @mouseenter="hovered = s.code"
-        @mouseleave="hovered = null"
-        @focus="hovered = s.code"
-        @blur="hovered = null"
-      >
-        <span v-if="s.pct >= 16" class="segment-label">{{ s.pct }}%</span>
-        <span v-if="hovered === s.code" class="tooltip" role="tooltip">
-          <b>{{ s.label }}</b> {{ s.pct }}%
-          <small>
-            {{ sourceText(s) }}
-            <template v-if="s.members"> · {{ s.members.join(', ') }}</template>
-          </small>
-        </span>
+    <template v-if="slices.length">
+      <p class="lead">
+        <span class="lead-pct">{{ slices[0].pct }}%</span>
+        {{ slices[0].label }}
+      </p>
+
+      <div class="chart">
+        <div class="donut">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle
+              v-for="s in slices"
+              :key="s.code"
+              cx="50"
+              cy="50"
+              :r="RADIUS"
+              fill="none"
+              :stroke="s.tone"
+              stroke-width="18"
+              :stroke-dasharray="`${s.dash} ${LENGTH - s.dash}`"
+              :stroke-dashoffset="s.offset"
+              :class="{ dim: hovered && hovered !== s.code }"
+              @mouseenter="hovered = s.code"
+              @mouseleave="hovered = null"
+            />
+          </svg>
+          <p class="center" aria-hidden="true">
+            <span>{{ focused.label }}</span>
+            <b>{{ focused.pct }}%</b>
+          </p>
+        </div>
+
+        <!-- 범례 겸 표 (값을 글자로 확인) -->
+        <ul class="legend">
+          <li
+            v-for="s in slices"
+            :key="s.code"
+            :class="{ active: hovered === s.code }"
+            :title="sourceText(s)"
+            @mouseenter="hovered = s.code"
+            @mouseleave="hovered = null"
+          >
+            <span class="swatch" :style="{ background: s.tone }" aria-hidden="true" />
+            <span>{{ s.label }}</span>
+            <span class="legend-pct">{{ s.pct }}%</span>
+          </li>
+        </ul>
       </div>
-    </div>
+    </template>
     <p v-else class="empty">계열을 알 수 있는 노트 · 어코드가 없어 비율을 계산할 수 없어요.</p>
 
-    <!-- 범례 겸 표 (값을 글자로 확인) -->
-    <ul class="legend">
-      <li
-        v-for="s in segments"
-        :key="s.code"
-        :class="{ active: hovered === s.code }"
-        @mouseenter="hovered = s.code"
-        @mouseleave="hovered = null"
-      >
-        <span class="swatch" :style="{ background: s.color }" aria-hidden="true" />
-        <span class="legend-name">{{ s.label }}</span>
-        <span class="legend-pct">{{ s.pct }}%</span>
-      </li>
-    </ul>
     <p v-if="unclassified" class="note">
       * 계열이 정해지지 않은 노트 {{ unclassified }}개는 비율에서 제외했어요.
     </p>
@@ -76,111 +106,94 @@ const sourceText = (s) => {
 </template>
 
 <style scoped>
-.bar {
-  display: flex;
-  height: 28px;
+.lead {
+  font-size: 24px;
+  font-weight: 700;
 }
 
-.segment {
-  position: relative;
+.lead-pct {
+  margin-right: 6px;
+  font-family: var(--f-serif-en);
+  font-size: 52px;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.chart {
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-width: 10px;
-  cursor: default;
-  outline: none;
+  gap: 40px;
+  margin-top: 16px;
+}
+
+.donut {
+  position: relative;
+  flex: none;
+  width: 180px;
+  height: 180px;
+}
+
+.donut svg {
+  width: 100%;
+  height: 100%;
+  /* 12시 방향에서 시작 */
+  transform: rotate(-90deg);
+}
+
+.donut circle {
   transition: opacity 0.15s ease;
 }
 
-.segment:first-child {
-  border-radius: 8px 0 0 8px;
+.donut circle.dim {
+  opacity: 0.4;
 }
 
-.segment:last-child {
-  border-radius: 0 8px 8px 0;
-}
-
-.segment:only-child {
-  border-radius: 8px;
-}
-
-.segment:focus-visible {
-  box-shadow: 0 0 0 2px var(--c-brown-600);
-}
-
-.segment.dim {
-  opacity: 0.45;
-}
-
-.segment-label {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--c-text);
-  background: rgba(255, 253, 250, 0.82);
-  padding: 1px 6px;
-  border-radius: 999px;
-}
-
-.tooltip {
+.center {
   position: absolute;
-  bottom: calc(100% + 8px);
-  left: 50%;
-  z-index: 5;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 120px;
-  padding: 8px 10px;
-  transform: translateX(-50%);
-  border-radius: 8px;
-  background: var(--c-brown-900);
-  color: #fff;
+  align-items: center;
+  justify-content: center;
   font-size: 13px;
-  white-space: nowrap;
   pointer-events: none;
 }
 
-.tooltip small {
-  font-size: 11px;
-  opacity: 0.75;
+.center b {
+  font-size: 20px;
 }
 
 .legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  margin-top: 12px;
+  flex: 1;
+  min-width: 0;
+  max-width: 220px;
 }
 
 .legend li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   padding: 4px 6px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .legend li.active {
-  background: var(--c-cream);
+  background: rgba(255, 255, 255, 0.7);
 }
 
 .swatch {
   flex: none;
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgba(58, 36, 22, 0.18);
-}
-
-.legend-name {
-  color: var(--c-muted);
 }
 
 .legend-pct {
+  margin-left: auto;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--c-text);
 }
 
 .empty,
@@ -190,6 +203,17 @@ const sourceText = (s) => {
 }
 
 .note {
-  margin-top: 8px;
+  margin-top: 12px;
+}
+
+@media (max-width: 767px) {
+  .chart {
+    gap: 20px;
+  }
+
+  .donut {
+    width: 132px;
+    height: 132px;
+  }
 }
 </style>

@@ -11,7 +11,8 @@ const PATHS = {
   bag: 'M6 8h12l-1 12H7L6 8ZM9 8V6.5a3 3 0 0 1 6 0V8',
   menu: 'M4 7h16M4 12h16M4 17h16',
   close: 'M6 6l12 12M18 6 6 18',
-  'chevron-down': 'M6 9l6 6 6-6'
+  'chevron-down': 'M6 9l6 6 6-6',
+  expand: 'M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5'
 }
 </script>
 
